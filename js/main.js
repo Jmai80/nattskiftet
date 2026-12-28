@@ -108,8 +108,8 @@ const ai = createAI({
 });
 window.__ai = ai;
 
-let saved = 1;
-try { saved = Math.max(1, Math.min(5, parseInt(localStorage.getItem(SAVE_KEY) || '1', 10) || 1)); } catch (e) { /* ingen lagring */ }
+const lokalNatt = () => { try { return Math.max(1, Math.min(5, parseInt(localStorage.getItem(SAVE_KEY) || '1', 10) || 1)); } catch (e) { return 1; } };
+let saved = lokalNatt();
 
 // ---------- UI ----------
 const ui = {
@@ -623,7 +623,7 @@ function winNight() {
   sfx.chime();
   setPlayingUI(false);
   const next = Math.min(5, G.night + 1);
-  if (next > saved) { saved = next; try { localStorage.setItem(SAVE_KEY, String(saved)); } catch (e) { /* ingen lagring */ } }
+  if (next > saved) { saved = next; if (!vem?.spara({ natt: saved })) try { localStorage.setItem(SAVE_KEY, String(saved)); } catch (e) { /* ingen lagring */ } }
   const clockEl = $('win-clock');
   clockEl.textContent = '05:59';
   clockEl.classList.remove('done');
@@ -647,6 +647,15 @@ $('btn-menu').addEventListener('click', toMenu);
 $('btn-next').addEventListener('click', () => startNight(Math.min(5, G.night + 1)));
 $('btn-winmenu').addEventListener('click', toMenu);
 refreshMenu();
+
+// Vem spelar? Med ett valt namn (vem.js) följer natten med spelaren, annars sparas den bara på enheten.
+const vem = window.VemSpelar?.enkel?.({
+  spel: 'nattskiftet', las: () => ({ natt: lokalNatt() }), har: d => d.natt > 1, beskriv: d => `Natt ${d.natt}`,
+  sammanfoga: (a, b) => ({ natt: Math.max(a.natt || 1, b.natt || 1) }),
+  satt: d => { saved = d.natt || 1; refreshMenu(); }, knapp: b => $('btn-continue').after(b),
+  tema: { bg: '#0b0b0d', ink: '#ddd', acc: '#c9a227', paAcc: '#0b0b0d', kort: '#1d1d22', kant: '#55555e', font: "'Courier New',Courier,monospace", rund: '4px' },
+});
+vem?.valj();
 
 // ---------- uppdatering ----------
 let clock = 0;
